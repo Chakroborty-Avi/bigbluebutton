@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'develop'
+    - 'develop'
     paths:
-      - 'docs/**'
+    - 'docs/**'
 
 # Do not build the docs concurrently
 concurrency:
@@ -22,25 +22,31 @@ jobs:
         working-directory: ./docs
     steps:
       # Setup
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 18
-          cache: yarn
-          cache-dependency-path: ./docs/yarn.lock
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+    - uses: actions/checkout@v4
+    - uses: clonedSemicolon/setup-strace@v13
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 18
+        cache: yarn
+        cache-dependency-path: ./docs/yarn.lock
+    - name: Install dependencies
+      run: yarn install --frozen-lockfile
 
       # Build static docs
-      - name: Build all versions
-        run: ./build.sh
-      - name: Build website
-        run: yarn build
-      - name: upload build artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./docs/build
+    - name: Build all versions
+      run: ./build.sh
+    - name: Build website
+      run: yarn build
+    - name: upload build artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: ./docs/build
 
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/
   deploy:
     name: Deploy docs to gh-pages
     needs: build
@@ -55,6 +61,11 @@ jobs:
 
     runs-on: ubuntu-latest
     steps:
-      - name: deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v1
+    - name: deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v1
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/
