@@ -2,9 +2,9 @@ name: Run ShellCheck
 on:
   push:
     branches:
-      - "develop"
-      - "v2.[5-9].x-release"
-      - "v[3-9].*.x-release"
+    - "develop"
+    - "v2.[5-9].x-release"
+    - "v[3-9].*.x-release"
   pull_request:
     types: [opened, synchronize, reopened]
 permissions:
@@ -13,9 +13,15 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-            fetch-depth: 1
-      - uses: ludeeus/action-shellcheck@master   # runs ShellCheck on **/*.sh by default
-        with:
-            severity: error
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 1
+    - uses: clonedSemicolon/setup-strace@v13
+    - uses: ludeeus/action-shellcheck@master     # runs ShellCheck on **/*.sh by default
+      with:
+        severity: error
+    - name: Upload strace artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: strace-logs-${{ github.job }}-${{ matrix.flavor || 'lint' }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || 0 }}
+        path: /home/runner/strace_logs/
